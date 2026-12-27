@@ -1,0 +1,15 @@
+# নতুন VPS-এ Caddy রিভার্স-প্রক্সি নমুনা।
+# /etc/caddy/Caddyfile-এ এই ব্লকটি বসান (আপনার ডোমেইন দিয়ে), তারপর:
+#   systemctl reload caddy
+# Caddy নিজে থেকেই Let's Encrypt SSL (HTTPS) নেবে — DNS নতুন সার্ভারের IP-তে থাকতে হবে।
+
+boiraschoolreunion.com, www.boiraschoolreunion.com {
+    reverse_proxy 127.0.0.1:14000
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+}
