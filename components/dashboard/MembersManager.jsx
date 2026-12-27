@@ -2,23 +2,38 @@
 
 import { useState, Fragment } from 'react';
 import { Panel } from './Bits';
-import { Badge, Spinner, EmptyState, Alert } from '../ui/Bits';
+import { Badge, Spinner, EmptyState, Alert, Pagination } from '../ui/Bits';
 import ImageUpload from '../ui/ImageUpload';
 import useFetch from '@/lib/useFetch';
 import api, { apiError } from '@/lib/api';
 import { toBn } from '@/lib/format';
 import { ROLE_LABELS } from '@/lib/site';
 
+const PER_PAGE = 20;
+
 const BLANK = { name: '', mobile: '', password: '', role: 'member', batch: '', profession: '', email: '', photo: '', paymentStatus: 'unverified' };
 
 export default function MembersManager() {
   const [q, setQ] = useState('');
   const [role, setRole] = useState('');
-  const { data, loading, refetch } = useFetch('/admin/users', {
-    params: { q: q || undefined, role: role || undefined },
-    deps: [q, role],
+  const [page, setPage] = useState(1);
+  const { data, meta, loading, refetch } = useFetch('/admin/users', {
+    params: { q: q || undefined, role: role || undefined, page, limit: PER_PAGE },
+    deps: [q, role, page],
   });
   const members = data || [];
+  const total = meta?.total ?? members.length;
+
+  // Any filter change invalidates the current page number.
+  const changeRole = (v) => { setRole(v); setPage(1); };
+  const changeQ = (v) => { setQ(v); setPage(1); };
+
+  // Deleting the last row of the last page would otherwise strand the user on
+  // an empty page.
+  const reload = () => {
+    if (members.length === 1 && page > 1) setPage(page - 1);
+    else refetch();
+  };
   const [openId, setOpenId] = useState(null);
 
   const [showAdd, setShowAdd] = useState(false);
@@ -42,7 +57,7 @@ export default function MembersManager() {
 
   const setUserRole = async (id, newRole) => { await api.patch(`/admin/users/${id}/role`, { role: newRole }); refetch(); };
   const toggleStatus = async (u) => { await api.patch(`/admin/users/${u._id}/status`, { status: u.status === 'active' ? 'blocked' : 'active' }); refetch(); };
-  const remove = async (u) => { if (window.confirm(`"${u.name}" সদস্যকে মুছে ফেলতে চান?`)) { await api.delete(`/admin/users/${u._id}`); refetch(); } };
+  const remove = async (u) => { if (window.confirm(`"${u.name}" সদস্যকে মুছে ফেলতে চান?`)) { await api.delete(`/admin/users/${u._id}`); reload(); } };
 
   return (
     <div className="space-y-6">
@@ -99,16 +114,16 @@ export default function MembersManager() {
 
       {/* List */}
       <Panel
-        title={`সদস্য তালিকা (${toBn(members.length)})`}
+        title={`সদস্য তালিকা (${toBn(total)})`}
         action={
           <div className="flex gap-2">
-            <select className="field py-2 text-sm" value={role} onChange={(e) => setRole(e.target.value)}>
+            <select className="field py-2 text-sm" value={role} onChange={(e) => changeRole(e.target.value)}>
               <option value="">সব রোল</option>
               <option value="member">সদস্য</option>
               <option value="moderator">মডারেটর</option>
               <option value="admin">প্রশাসক</option>
             </select>
-            <input className="field max-w-[180px] py-2 text-sm" placeholder="খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="field max-w-[180px] py-2 text-sm" placeholder="খুঁজুন" value={q} onChange={(e) => changeQ(e.target.value)} />
           </div>
         }
       >
@@ -156,6 +171,7 @@ export default function MembersManager() {
                 ))}
               </tbody>
             </table>
+            <Pagination meta={meta} page={page} onPage={setPage} />
           </div>
         )}
       </Panel>

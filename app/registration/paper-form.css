@@ -463,6 +463,104 @@
   text-align: center;
 }
 
+/* ── Dynamic guest list (অতিরিক্ত অংশগ্রহণকারী) ─────────────────────── */
+.pmf-scope .guest-add-btn {
+  margin-left: auto;
+  padding: 5px 16px;
+  border: 2px solid #15803d;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pmf-scope .guest-add-btn:hover { background: #dcfce7; }
+
+.pmf-scope .guest-list {
+  margin: 6px 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pmf-scope .guest-head,
+.pmf-scope .guest-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 92px 150px 118px 74px 34px;
+  align-items: center;
+  gap: 8px;
+}
+.pmf-scope .guest-head {
+  font-size: 17px;
+  font-weight: 800;
+  color: #4b5563;
+}
+.pmf-scope .guest-idx {
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+}
+.pmf-scope .guest-name,
+.pmf-scope .guest-age {
+  height: 31px;
+  border-bottom: 3px dotted var(--dot);
+  font-size: 20px;
+  font-family: var(--font-ui);
+}
+.pmf-scope .guest-age { text-align: center; }
+.pmf-scope .guest-select {
+  height: 34px;
+  border: 2px solid var(--dot);
+  border-radius: 8px;
+  background: #fff;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  padding: 0 6px;
+}
+.pmf-scope .guest-fee {
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  color: #b91c1c;
+}
+.pmf-scope .guest-fee.free { color: #15803d; }
+.pmf-scope .guest-del {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.pmf-scope .guest-del:hover { background: #fecaca; }
+
+/* Receipt-slip per-person t-shirt breakdown (কার্ডে সবার সাইজ) */
+.pmf-scope .slip-guests {
+  margin-top: 8px;
+  border-top: 2px dashed var(--dot);
+  padding-top: 6px;
+}
+.pmf-scope .slip-guests-title {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.pmf-scope .slip-guests-list {
+  margin: 0;
+  padding-left: 26px;
+  font-size: 19px;
+  line-height: 1.4;
+  column-count: 2;
+  column-gap: 24px;
+}
+.pmf-scope .slip-guests-list li { break-inside: avoid; }
+
 .pmf-scope .donation-row {
   gap: 6px;
 }

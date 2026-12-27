@@ -14,7 +14,14 @@ import DateVoteWidget from '@/components/DateVoteWidget';
 
 const BASE_FEE = 1000;
 const FAMILY_MEMBER_FEE = 500;
+const FREE_AGE_MAX = 4; // ৪ বছর বয়স পর্যন্ত ফ্রি
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
+const RELATIONS = ['স্ত্রী', 'স্বামী', 'সন্তান', 'পিতা-মাতা', 'ভাই-বোন', 'আত্মীয়', 'অন্যান্য'];
+// Fee for one accompanying attendee — free for children up to FREE_AGE_MAX.
+const guestFee = (age) => {
+  const n = parseInt(age, 10);
+  return Number.isFinite(n) && n >= 0 && n <= FREE_AGE_MAX ? 0 : FAMILY_MEMBER_FEE;
+};
 const PAY_METHODS = [
   { key: 'bkash', label: 'bKash', cls: 'bkash' },
   { key: 'nagad', label: 'নগদ', cls: 'nagad' },
@@ -24,9 +31,13 @@ const PAY_METHODS = [
 const PROFESSIONS = [
   { key: 'student', label: 'শিক্ষার্থী' },
   { key: 'service', label: 'চাকরিজীবী' },
+  { key: 'business', label: 'ব্যবসায়ী' },
   { key: 'expat', label: 'প্রবাসী' },
   { key: 'other', label: 'অন্যান্য' },
 ];
+
+// Bengali → Latin digits helper is defined below (bnToEn); a stable empty guest.
+const EMPTY_GUEST = { name: '', age: '', relation: '', tshirtSize: '' };
 
 // School crest — official logo image on the left of the form/receipt.
 function SchoolSeal({ small = false }) {
@@ -62,7 +73,7 @@ export default function PaperForm() {
   const [currentAddress, setCurrentAddress] = useState('');
   const [permanentAddress, setPermanentAddress] = useState('');
   const [mobile, setMobile] = useState('');
-  const [familyCount, setFamilyCount] = useState('0');
+  const [guests, setGuests] = useState([]); // [{ name, age, relation, tshirtSize }]
   const [donation, setDonation] = useState('0');
   const [donationWords, setDonationWords] = useState('');
   const [amountWords, setAmountWords] = useState('');
@@ -76,12 +87,19 @@ export default function PaperForm() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(null);
 
-  // ── fee calculation (original main.ts logic) ────────────
-  const fam = Math.max(0, parseInt(bnToEn(familyCount), 10) || 0);
+  // ── fee calculation — base + each guest's age-based fee + donation ──
+  const fam = guests.length;
   const don = Math.max(0, parseInt(bnToEn(donation), 10) || 0);
   const totalPeople = 1 + fam;
-  const totalAmount = BASE_FEE + fam * FAMILY_MEMBER_FEE + don;
+  const guestFeeTotal = guests.reduce((s, g) => s + guestFee(bnToEn(g.age)), 0);
+  const totalAmount = BASE_FEE + guestFeeTotal + don;
   const totalAmountText = `${totalAmount.toLocaleString('en-US')} টাকা`;
+
+  // ── guest list helpers ──────────────────────────────────
+  const addGuest = () => setGuests((g) => (g.length >= 50 ? g : [...g, { ...EMPTY_GUEST }]));
+  const removeGuest = (i) => setGuests((g) => g.filter((_, idx) => idx !== i));
+  const setGuest = (i, key, val) =>
+    setGuests((g) => g.map((row, idx) => (idx === i ? { ...row, [key]: val } : row)));
 
   // ── photo preview ───────────────────────────────────────
   const onPhoto = (e) => {
@@ -137,6 +155,15 @@ export default function PaperForm() {
       fd.append('currentAddress', currentAddress.trim());
       fd.append('permanentAddress', permanentAddress.trim());
       fd.append('familyMembers', String(fam));
+      // Per-person guest details (name/age/relation/tshirt) as JSON — multipart
+      // can only carry strings, so the server JSON.parses this in parseGuests.
+      const guestsPayload = guests.map((g) => ({
+        name: g.name.trim(),
+        age: bnToEn(g.age).replace(/[^\d]/g, ''),
+        relation: g.relation,
+        tshirtSize: g.tshirtSize,
+      }));
+      fd.append('guests', JSON.stringify(guestsPayload));
       fd.append('donation', String(don));
       fd.append('donationWords', donationWords.trim());
       fd.append('amountWords', amountWords.trim());
@@ -255,11 +282,46 @@ export default function PaperForm() {
                     <div className="row family-row">
                       <label>অংশগ্রহণকারী ফ্যামিলি মেম্বার <span className="small-note">(৪ বছর বয়স পর্যন্ত ফ্রি)</span>-</label>
                       <span>১ +</span>
-                      <input id="familyCount" type="number" min="0" className="dot-input tiny" value={familyCount} onChange={(e) => setFamilyCount(e.target.value)} />
+                      <input id="familyCount" className="dot-input tiny" readOnly value={String(fam)} />
                       <span>জন =</span>
                       <input id="totalPeople" className="dot-input people" readOnly value={String(totalPeople)} />
                       <span>জন।</span>
+                      <button type="button" className="guest-add-btn" onClick={addGuest}>➕ সদস্য যোগ করুন</button>
                     </div>
+
+                    {guests.length > 0 && (
+                      <div className="guest-list">
+                        <div className="guest-head">
+                          <span className="guest-idx">#</span>
+                          <span className="gh-name">নাম</span>
+                          <span className="gh-age">বয়স</span>
+                          <span className="gh-rel">সম্পর্ক</span>
+                          <span className="gh-size">টি-শার্ট সাইজ</span>
+                          <span className="gh-fee">ফি</span>
+                          <span className="gh-del"></span>
+                        </div>
+                        {guests.map((g, i) => {
+                          const fee = guestFee(bnToEn(g.age));
+                          return (
+                            <div className="guest-row" key={i}>
+                              <span className="guest-idx">{i + 1}.</span>
+                              <input className="dot-input guest-name" placeholder="নাম" value={g.name} onChange={(e) => setGuest(i, 'name', e.target.value)} />
+                              <input className="dot-input guest-age" placeholder="বয়স" inputMode="numeric" value={g.age} onChange={(e) => setGuest(i, 'age', e.target.value)} />
+                              <select className="guest-select guest-rel" value={g.relation} onChange={(e) => setGuest(i, 'relation', e.target.value)}>
+                                <option value="">সম্পর্ক</option>
+                                {RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                              </select>
+                              <select className="guest-select guest-size" value={g.tshirtSize} onChange={(e) => setGuest(i, 'tshirtSize', e.target.value)}>
+                                <option value="">সাইজ</option>
+                                {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                              </select>
+                              <span className={`guest-fee ${fee === 0 ? 'free' : ''}`}>{fee === 0 ? 'ফ্রি' : '৫০০৳'}</span>
+                              <button type="button" className="guest-del" onClick={() => removeGuest(i)} aria-label="মুছুন" title="মুছুন">✕</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     <div className="row donation-row">
                       <label className="red-label">বিশেষ অনুদান :</label>

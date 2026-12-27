@@ -4,6 +4,7 @@ import { useState } from 'react';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import { Panel } from '@/components/dashboard/Bits';
 import AlumniCard from '@/components/dashboard/AlumniCard';
+import MemberMemorialCard from '@/components/dashboard/MemberMemorialCard';
 import DateVote from '@/components/dashboard/DateVote';
 import { StatusBadge, Spinner, EmptyState, Alert } from '@/components/ui/Bits';
 import { NoticeCard } from '@/components/ui/Cards';
@@ -16,6 +17,7 @@ import { useSettings } from '@/lib/settings';
 
 const NAV = [
   { key: 'card', label: 'অ্যালামনাই কার্ড', icon: '🪪' },
+  { key: 'memorial', label: 'স্মারক কার্ড', icon: '🖼️' },
   { key: 'profile', label: 'আমার প্রোফাইল', icon: '👤' },
   { key: 'edit', label: 'প্রোফাইল এডিট', icon: '✏️' },
   { key: 'qr', label: 'QR এন্ট্রি পাস', icon: '🎫' },
@@ -34,6 +36,7 @@ export default function MemberDashboard() {
   return (
     <DashboardShell minRole="member" title="সদস্য ড্যাশবোর্ড" nav={nav} active={tab} onSelect={setTab}>
       {tab === 'card' && <AlumniCard />}
+      {tab === 'memorial' && <MemberMemorialCard />}
       {tab === 'profile' && <Profile />}
       {tab === 'edit' && <ProfileEdit />}
       {tab === 'qr' && <QrPass />}

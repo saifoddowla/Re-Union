@@ -12,7 +12,7 @@ import { useSettings } from '@/lib/settings';
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
 
 export default function ReceiptSlip({ data }) {
-  const { formNo = '', name = '', batch = '', totalPeople = 1, amount = 0, transactionId = '', regCode = '', regShortId = '', tshirtSize = '' } = data || {};
+  const { formNo = '', name = '', batch = '', totalPeople = 1, amount = 0, transactionId = '', regCode = '', regShortId = '', tshirtSize = '', guests = [] } = data || {};
   const amountText = `${Number(amount).toLocaleString('en-US')} টাকা`;
   const { settings } = useSettings();
   const logo = settings?.logo || '';
@@ -169,6 +169,21 @@ export default function ReceiptSlip({ data }) {
                         ))}
                       </div>
                     </div>
+
+                    {guests.length > 0 && (
+                      <div className="slip-guests">
+                        <div className="slip-guests-title">সকল অংশগ্রহণকারীর টি-শার্ট সাইজ:</div>
+                        <ol className="slip-guests-list">
+                          <li><b>{name || 'নিবন্ধনকারী'}</b> — {tshirtSize || '—'}</li>
+                          {guests.map((g, i) => (
+                            <li key={i}>
+                              {g.name || `অতিথি ${i + 1}`}
+                              {g.relation ? ` (${g.relation})` : ''} — {g.tshirtSize || '—'}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
                   </div>
 
                   <footer className="slip-note">বি.দ্র. এই অংশটি জমা দিয়ে টি-শার্ট ও কুপন সংগ্রহ করতে হবে।</footer>

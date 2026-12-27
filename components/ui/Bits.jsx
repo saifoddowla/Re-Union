@@ -59,3 +59,49 @@ export function Alert({ tone = 'forest', children }) {
   };
   return <div className={`rounded-2xl border px-4 py-3 text-sm ${tones[tone]}`}>{children}</div>;
 }
+
+// Page navigation for any list the API serves with { meta: { total, page, limit } }.
+// Renders nothing when everything already fits on one page, so it is safe to drop
+// under a list that may be short.
+export function Pagination({ meta, page, onPage, className = '' }) {
+  const total = Number(meta?.total || 0);
+  const limit = Number(meta?.limit) || 20;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  if (pages <= 1) return null;
+
+  const current = Math.min(Math.max(1, Number(page) || 1), pages);
+  const from = (current - 1) * limit + 1;
+  const to = Math.min(current * limit, total);
+
+  // A sliding window of at most five page numbers, clamped to the real range.
+  const start = Math.max(1, Math.min(current - 2, pages - 4));
+  const nums = [];
+  for (let p = start; p < start + 5 && p <= pages; p += 1) nums.push(p);
+
+  const btn = 'min-w-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40';
+
+  return (
+    <div className={`mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 ${className}`}>
+      <p className="text-xs text-ink-muted">
+        {toBn(total)} টির মধ্যে {toBn(from)}–{toBn(to)} নং দেখানো হচ্ছে
+      </p>
+      <div className="flex items-center gap-1.5">
+        <button type="button" className={`${btn} border-hairline text-ink-soft hover:bg-forest-50`} onClick={() => onPage(current - 1)} disabled={current === 1}>← আগের</button>
+        {start > 1 && <span className="px-1 text-xs text-ink-muted">…</span>}
+        {nums.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onPage(p)}
+            aria-current={p === current ? 'page' : undefined}
+            className={`${btn} ${p === current ? 'border-forest-600 bg-forest-600 text-white' : 'border-hairline text-ink-soft hover:bg-forest-50'}`}
+          >
+            {toBn(p)}
+          </button>
+        ))}
+        {start + 5 <= pages && <span className="px-1 text-xs text-ink-muted">…</span>}
+        <button type="button" className={`${btn} border-hairline text-ink-soft hover:bg-forest-50`} onClick={() => onPage(current + 1)} disabled={current === pages}>পরের →</button>
+      </div>
+    </div>
+  );
+}
