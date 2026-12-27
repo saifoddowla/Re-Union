@@ -1,0 +1,863 @@
+/* পুনর্মিলনী রেজিস্ট্রেশন ফরম — client-supplied design (punormiloni-form-clone).
+   Ported verbatim; every selector is namespaced under .pmf-scope so nothing
+   leaks into the rest of the site. Do NOT restyle — the design is intentional. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+
+.pmf-scope {
+  --outer-yellow: #e7ff00;
+  --green-border: #67a520;
+  --deep-blue: #0c1472;
+  --red: #e61617;
+  --green: #12844a;
+  --cream: #fffde7;
+  --light-blue: #eaf9ff;
+  --dot: #1b1b1b;
+  --font-bn: "Noto Serif Bengali", "SolaimanLipi", "Kalpurush", serif;
+  --font-ui: "Hind Siliguri", "Noto Serif Bengali", sans-serif;
+
+  /* Surround matches the SITE's design system (warm ivory canvas + soft
+     forest/gold tints, same as the body) — the paper sheet stays as designed. */
+  background-color: #f7f5ef;
+  background-image:
+    radial-gradient(1200px 600px at 50% -10%, rgba(46, 125, 50, 0.06), transparent),
+    radial-gradient(900px 500px at 100% 10%, rgba(249, 168, 37, 0.05), transparent);
+  color: #1c1c1c;
+  font-family: var(--font-bn);
+}
+
+/* Text inside the paper sheet stays dark (the sheet is light). */
+.pmf-scope .sheet {
+  color: #111;
+}
+
+.pmf-scope * {
+  box-sizing: border-box;
+}
+
+.pmf-scope button,
+.pmf-scope input,
+.pmf-scope textarea {
+  font: inherit;
+}
+
+.pmf-scope button {
+  cursor: pointer;
+}
+
+.pmf-scope .print-area {
+  width: 100%;
+  padding: 36px 0;
+}
+
+/* Scale-to-fit wrapper: keeps the 1160px sheet pixel-identical, just scaled
+   down on smaller screens (JS sets --pmf-scale + height). */
+.pmf-fit {
+  width: 1160px;
+  margin: 0 auto;
+  transform: scale(var(--pmf-scale, 1));
+  transform-origin: top left;
+}
+
+.pmf-scope .sheet {
+  width: 1160px;
+  min-height: 1516px;
+  margin: 0 auto;
+  background: linear-gradient(#fffde6 0 63%, #e5f8ff 63% 100%);
+  border: 2px solid #83b650;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.pmf-scope .inner-frame {
+  position: relative;
+  min-height: 1510px;
+  padding: 20px 18px 0;
+}
+
+.pmf-scope .form-header {
+  position: relative;
+  height: 330px;
+  padding-top: 8px;
+}
+
+.pmf-scope .title-block {
+  text-align: center;
+  line-height: 1;
+  padding-top: 0;
+}
+
+.pmf-scope .title-block h1,
+.pmf-scope .title-block h2 {
+  margin: 0;
+  color: var(--deep-blue);
+  font-family: var(--font-bn);
+  font-weight: 900;
+  letter-spacing: -1px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.pmf-scope .title-block h1 {
+  font-size: 50px;
+}
+
+.pmf-scope .location {
+  margin: 12px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #161616;
+}
+
+.pmf-scope .event-title {
+  margin-top: 28px;
+  color: var(--red);
+  font-size: 68px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  transform: skew(-10deg) rotate(-1deg);
+  text-shadow: 0 1px 0 #fff, 1px 1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.pmf-scope .event-date {
+  margin-top: -1px;
+  color: #168046;
+  font-size: 35px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.pmf-scope .school-seal {
+  position: absolute;
+  top: 20px;
+  left: 34px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 4px solid #8bd0bb;
+  background: radial-gradient(circle at 50% 43%, #fff 0 34%, #e7fff9 35% 64%, #bbf0e4 65% 100%);
+  box-shadow: inset 0 0 0 2px #e7fff9, 0 1px 2px rgba(0, 0, 0, 0.25);
+  color: #068d63;
+  overflow: hidden;
+  transform: rotate(-8deg);
+}
+
+.pmf-scope .school-seal .seal-ring {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 13px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.pmf-scope .school-seal .seal-footer {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 12px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: #027d65;
+}
+
+.pmf-scope .school-seal .sun {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f33 0 23%, #ff9a8c 24% 36%, transparent 37% 100%);
+  box-shadow: 0 -16px 0 -12px #f67, 0 16px 0 -12px #f67, 16px 0 0 -12px #f67, -16px 0 0 -12px #f67;
+}
+
+.pmf-scope .school-seal .book {
+  position: absolute;
+  width: 54px;
+  height: 32px;
+  left: 50%;
+  top: 59%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #5aa0ba;
+  border-radius: 4px 4px 10px 10px;
+  background: linear-gradient(90deg, #fff 0 49%, #dff4ff 50% 100%);
+}
+
+.pmf-scope .school-seal .book::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #5aa0ba;
+}
+
+.pmf-scope .jubilee-badge {
+  position: absolute;
+  top: 26px;
+  right: 64px;
+  width: 106px;
+  height: 92px;
+  color: #ffd500;
+  text-align: center;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+}
+
+.pmf-scope .jubilee-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #050505;
+  border: 4px solid #f0d22c;
+  clip-path: polygon(50% 0, 60% 10%, 74% 4%, 82% 18%, 97% 20%, 92% 38%, 100% 50%, 91% 62%, 96% 81%, 79% 84%, 68% 99%, 50% 92%, 33% 100%, 22% 84%, 4% 82%, 9% 62%, 0 50%, 8% 38%, 3% 20%, 20% 18%, 27% 4%, 40% 10%);
+}
+
+.pmf-scope .jubilee-badge > * {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.pmf-scope .badge-top {
+  margin: 8px auto 0;
+  width: 78px;
+  font-family: var(--font-ui);
+  font-size: 8.5px;
+  line-height: 1.05;
+  color: #f4e754;
+  transform: rotate(-8deg);
+}
+
+.pmf-scope .jubilee-badge strong {
+  margin-top: -1px;
+  color: #ff161d;
+  font-size: 32px;
+  line-height: 0.9;
+  -webkit-text-stroke: 2px #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.pmf-scope .badge-mid {
+  margin-top: 1px;
+  color: #ffe44d;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.pmf-scope .badge-year {
+  margin-top: -3px;
+  color: #fff3ad;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.pmf-scope .photo-box {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  width: 140px;
+  height: 165px;
+  border: 2px dashed #068d63;
+  border-radius: 10px;
+  background: rgba(6, 141, 99, 0.08);
+  color: #068d63;
+  box-shadow: 0 0 0 3px rgba(6, 141, 99, 0.06);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, color 0.2s;
+}
+
+.pmf-scope .photo-box:hover {
+  border-color: #f6a609;
+  background: rgba(246, 166, 9, 0.12);
+  color: #b47500;
+  box-shadow: 0 0 0 4px rgba(246, 166, 9, 0.12);
+}
+
+.pmf-scope .photo-box input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pmf-scope .photo-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pmf-scope .form-meta {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: -12px 20px 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.pmf-scope .form-meta label {
+  white-space: nowrap;
+}
+
+.pmf-scope .reg-id {
+  margin-right: 162px;
+}
+
+.pmf-scope .line-input,
+.pmf-scope .dot-input,
+.pmf-scope .dot-textarea {
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0 6px;
+  border-radius: 0;
+}
+
+.pmf-scope .line-input {
+  border-bottom: 3px dotted var(--dot);
+  height: 28px;
+}
+
+.pmf-scope .short {
+  width: 140px;
+}
+
+.pmf-scope .medium {
+  width: 260px;
+}
+
+.pmf-scope .form-card {
+  margin: 24px 0 0;
+  padding: 20px 18px 15px;
+  min-height: 630px;
+  border: 1px solid rgba(210, 210, 210, 0.95);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.54), rgba(250,255,255,0.58));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+}
+
+.pmf-scope .row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 9px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.22;
+  gap: 8px;
+}
+
+.pmf-scope .row label {
+  white-space: nowrap;
+}
+
+.pmf-scope .dot-input {
+  height: 31px;
+  border-bottom: 3px dotted var(--dot);
+  font-size: 21px;
+  font-family: var(--font-ui);
+}
+
+.pmf-scope .grow {
+  flex: 1;
+  min-width: 80px;
+}
+
+.pmf-scope .batch {
+  width: 220px;
+}
+
+.pmf-scope .profession-row {
+  gap: 27px;
+  margin-top: 3px;
+}
+
+.pmf-scope .check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pmf-scope .check-label input {
+  appearance: none;
+  width: 27px;
+  height: 27px;
+  border: 2px solid #c8c8c8;
+  background: #f7f7f7;
+  box-shadow: inset 0 0 0 2px #fff;
+  cursor: pointer;
+}
+
+.pmf-scope .check-label input:checked {
+  background: linear-gradient(135deg, transparent 0 44%, #222 45% 55%, transparent 56%), linear-gradient(45deg, transparent 0 52%, #222 53% 63%, transparent 64%), #fff;
+}
+
+.pmf-scope .two-line-row {
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.pmf-scope .dot-textarea {
+  flex: 1;
+  resize: none;
+  min-height: 62px;
+  line-height: 31px;
+  font-size: 21px;
+  font-family: var(--font-ui);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 28px, #111 29px 31px, transparent 32px 33px);
+  background-size: 100% 31px;
+}
+
+.pmf-scope .permanent {
+  position: relative;
+}
+
+.pmf-scope .mobile-label {
+  position: absolute;
+  left: 8px;
+  top: 33px;
+}
+
+.pmf-scope .mobile {
+  position: absolute;
+  left: 225px;
+  right: 5px;
+  top: 32px;
+  width: auto;
+}
+
+.pmf-scope .fee-note {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.pmf-scope .family-row {
+  margin-top: 2px;
+  gap: 8px;
+}
+
+.pmf-scope .small-note {
+  font-size: 19px;
+}
+
+.pmf-scope .tiny {
+  width: 155px;
+  text-align: center;
+}
+
+.pmf-scope .people {
+  width: 200px;
+  text-align: center;
+}
+
+.pmf-scope .donation-row {
+  gap: 6px;
+}
+
+.pmf-scope .red-label {
+  color: #e9141d;
+  font-size: 23px;
+}
+
+.pmf-scope .green-label {
+  color: var(--green);
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.pmf-scope .donation {
+  width: 310px;
+}
+
+.pmf-scope .words {
+  flex: 1;
+}
+
+.pmf-scope .amount-row {
+  gap: 8px;
+}
+
+.pmf-scope .amount-row span {
+  font-size: 22px;
+}
+
+.pmf-scope .amount {
+  flex: 1;
+  text-align: center;
+}
+
+.pmf-scope .payment-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  font-size: 23px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.pmf-scope .pay-btn {
+  height: 42px;
+  min-width: 112px;
+  border: 2px solid #dedede;
+  border-radius: 0;
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transform: skew(-1deg);
+}
+
+.pmf-scope .pay-btn.active {
+  outline: 4px solid #111;
+  outline-offset: 1px;
+}
+
+.pmf-scope .bkash {
+  background: #e2136e;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.pmf-scope .nagad {
+  background: linear-gradient(90deg, #ff9a00, #ff7d00);
+  color: #fff;
+}
+
+.pmf-scope .rocket {
+  background: #8b008b;
+  color: #fff;
+  min-width: 128px;
+}
+
+.pmf-scope .cash {
+  background: #139542;
+  min-width: 178px;
+  color: #fff;
+}
+
+.pmf-scope .contact-line {
+  margin-top: 2px;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 900;
+  color: #d3167d;
+  font-family: var(--font-ui);
+}
+
+.pmf-scope .contact-line em {
+  color: #18824d;
+  font-style: normal;
+}
+
+.pmf-scope .contact-line strong {
+  color: #ee1e1b;
+  font-size: 35px;
+  letter-spacing: 2px;
+  margin-left: 10px;
+}
+
+.pmf-scope .trx-row {
+  margin-top: 4px;
+}
+
+.pmf-scope .size-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.pmf-scope .sizes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  flex: 1;
+  gap: 10px;
+}
+
+.pmf-scope .sizes button {
+  height: 29px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, #d9d9d9 0 30%, #fff 31% 70%, #dedede 71% 100%);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pmf-scope .sizes button.selected {
+  color: #fff;
+  background: #111;
+}
+
+.pmf-scope .cutline {
+  position: relative;
+  margin: 26px 0 0;
+  border-top: 3px dashed #3f3f3f;
+  height: 28px;
+}
+
+.pmf-scope .cutline span {
+  position: absolute;
+  left: 2px;
+  top: -21px;
+  font-size: 40px;
+  transform: rotate(-12deg);
+}
+
+.pmf-scope .receipt-slip {
+  min-height: 512px;
+  padding: 0 16px;
+}
+
+.pmf-scope .receipt-header {
+  position: relative;
+  height: 190px;
+}
+
+.pmf-scope .school-seal.small {
+  top: 8px;
+  left: 20px;
+  width: 118px;
+  height: 118px;
+}
+
+.pmf-scope .school-seal.small .seal-ring {
+  font-size: 12px;
+}
+
+.pmf-scope .school-seal.small .seal-footer {
+  font-size: 11px;
+}
+
+.pmf-scope .small-title {
+  padding-top: 10px;
+}
+
+.pmf-scope .title-block h2 {
+  font-size: 47px;
+}
+
+.pmf-scope .small-title .location {
+  margin-top: 9px;
+  font-size: 28px;
+}
+
+.pmf-scope .small-event {
+  margin-top: 17px;
+  font-size: 56px;
+}
+
+.pmf-scope .small-date {
+  font-size: 30px;
+}
+
+.pmf-scope .small-badge {
+  top: 10px;
+  right: 40px;
+  width: 94px;
+  height: 82px;
+}
+
+.pmf-scope .small-badge .badge-top {
+  font-size: 7.5px;
+  width: 68px;
+  margin-top: 7px;
+}
+
+.pmf-scope .small-badge strong {
+  font-size: 27px;
+}
+
+.pmf-scope .small-badge .badge-mid {
+  font-size: 12px;
+}
+
+.pmf-scope .receipt-body {
+  margin-top: -18px;
+}
+
+.pmf-scope .receipt-meta {
+  margin: 0 0 12px;
+  justify-content: flex-start;
+  font-size: 22px;
+}
+
+.pmf-scope .receipt-slip .row {
+  font-size: 23px;
+  margin-bottom: 10px;
+}
+
+.pmf-scope .receipt-slip .dot-input {
+  height: 31px;
+}
+
+.pmf-scope .mini {
+  width: 130px;
+  text-align: center;
+}
+
+.pmf-scope .amount-slip {
+  flex: 1;
+  text-align: center;
+}
+
+.pmf-scope .receipt-no {
+  width: 270px;
+}
+
+.pmf-scope .reg-slip {
+  flex: 1;
+}
+
+.pmf-scope .signature-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 210px 0 92px;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.pmf-scope .slip-size-row {
+  margin-top: 25px;
+  padding-left: 100px;
+}
+
+.pmf-scope .slip-sizes button {
+  height: 30px;
+}
+
+.pmf-scope .slip-note {
+  margin-top: 20px;
+  text-align: right;
+  color: #e03232;
+  font-size: 25px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+/* Submit bar under the sheet (site-styled, part of the page not the paper) */
+.pmf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 26px 16px 40px;
+}
+
+@media (max-width: 1240px) {
+  .pmf-scope .print-area {
+    padding: 12px 0;
+    overflow-x: hidden;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Hide everything that is not the receipt slip (site nav, footer, hero,
+     buttons, and the MAIN FORM — only the user's cut-out card prints). */
+  header,
+  footer,
+  .pmf-hide-print,
+  .pmf-scope .main-form,
+  .pmf-scope .cutline {
+    display: none !important;
+  }
+
+  .pmf-scope {
+    background: #fff;
+  }
+
+  .pmf-scope .print-area {
+    padding: 0;
+  }
+
+  .pmf-wrap {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .pmf-fit {
+    width: auto;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  .pmf-scope .sheet {
+    width: 190mm;
+    min-height: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .pmf-scope .inner-frame {
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* The slip prints as a standalone card */
+  .pmf-scope .receipt-slip {
+    border: 2.5pt solid #83b650;
+    background: linear-gradient(#fffde6 0 46%, #e5f8ff 46% 100%);
+    padding: 10px 16px 14px;
+    break-inside: avoid;
+  }
+}
+
+/* Official school crest image rendered in the seal slot (transparent PNG) */
+.pmf-scope .school-seal.has-logo {
+  transform: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.pmf-scope .school-seal .seal-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0;
+}
+
+/* Official 55-year reunion jubilee crest image in the badge slot */
+.pmf-scope .jubilee-badge.has-img {
+  filter: none;
+}
+.pmf-scope .jubilee-badge.has-img::before {
+  display: none;
+}
+.pmf-scope .badge-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

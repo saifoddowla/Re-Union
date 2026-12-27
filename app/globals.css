@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --header-h: 72px;
+  }
+
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-h);
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 50% -10%, rgba(46, 125, 50, 0.06), transparent),
+      radial-gradient(900px 500px at 100% 10%, rgba(249, 168, 37, 0.05), transparent);
+    background-attachment: fixed;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(27, 94, 32, 0.18);
+  }
+
+  /* Refined scrollbar */
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(27, 94, 32, 0.28);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 94, 32, 0.5);
+    background-clip: content-box;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tightest text-ink;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Apple-style section container */
+  .container-px {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
+  }
+  .container-narrow {
+    @apply mx-auto w-full max-w-4xl px-5 sm:px-8;
+  }
+
+  /* Eyebrow label */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-forest-600;
+  }
+
+  /* Primary pill button — Apple-grade */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 ease-apple focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-forest-500 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-lg {
+    @apply px-8 py-3.5 text-[15px];
+  }
+  .btn-md {
+    @apply px-6 py-2.5 text-sm;
+  }
+  .btn-primary {
+    @apply bg-forest-600 text-white shadow-soft hover:bg-forest-700 hover:shadow-lift hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .btn-gold {
+    @apply bg-gold-300 text-forest-900 shadow-soft hover:bg-gold-400 hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .btn-ghost {
+    @apply border border-forest-200 bg-white/60 text-forest-700 backdrop-blur hover:bg-white hover:border-forest-300;
+  }
+  .btn-dark {
+    @apply bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20;
+  }
+
+  /* Card */
+  .card {
+    @apply rounded-3xl border border-hairline bg-surface shadow-soft;
+  }
+  .card-hover {
+    @apply transition-all duration-500 ease-expo hover:-translate-y-1 hover:shadow-lift;
+  }
+
+  /* Glass surface */
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  /* Gold hairline divider */
+  .hairline-gold {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-gold-300/60 to-transparent;
+  }
+
+  /* Form field */
+  .field {
+    @apply w-full rounded-2xl border border-hairline bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-faint shadow-sm transition-all duration-200 focus:border-forest-400 focus:outline-none focus:ring-4 focus:ring-forest-500/10;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink-soft;
+  }
+
+  /* Tag / chip */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+}
+
+@layer utilities {
+  /* Alpana-inspired subtle dotted texture for hero/dark sections */
+  .texture-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .texture-grid {
+    background-image:
+      linear-gradient(rgba(27, 94, 32, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 94, 32, 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  /* Gold gradient text */
+  .text-gradient-gold {
+    @apply bg-gradient-to-br from-gold-200 via-gold-300 to-gold-500 bg-clip-text text-transparent;
+  }
+  .text-gradient-forest {
+    @apply bg-gradient-to-br from-forest-500 to-forest-700 bg-clip-text text-transparent;
+  }
+
+  /* Scroll reveal — toggled by IntersectionObserver via Reveal component */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
