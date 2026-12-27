@@ -5,27 +5,40 @@ import { Panel } from './Bits';
 import { Alert, Spinner } from '../ui/Bits';
 import api, { apiError } from '@/lib/api';
 import { bnDate, toBn } from '@/lib/format';
+import { useAuth } from '@/lib/auth';
 
 // Member-side event-date voting: pick one of the admin's candidate dates, or
 // propose your own from a calendar. ONE vote per member — once cast, it cannot
-// be changed. Members can propose even before the committee fixes options.
+// be changed. After voting the member sees the FULL live results (every date's
+// tally), just like any other voter.
 export default function DateVote() {
+  const { user } = useAuth();
   const [state, setState] = useState({ loading: true, options: [], myVote: null, hasVoted: false });
+  const [results, setResults] = useState(null); // full tally after voting
   const [mode, setMode] = useState(''); // '' | option (ISO date) | 'custom'
   const [custom, setCustom] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  const loadResults = useCallback(async () => {
+    if (!user?.mobile) return;
+    try {
+      const { data } = await api.get('/event-vote/results', { params: { mobile: user.mobile } });
+      if (data.data && data.data.locked === false) setResults(data.data);
+    } catch (_) { /* results are a bonus — ignore failures */ }
+  }, [user]);
+
   const load = useCallback(async () => {
     try {
       const { data } = await api.get('/event-vote');
       setState({ loading: false, ...data.data });
+      if (data.data.hasVoted || data.data.myVote) loadResults();
     } catch (e) {
       setState((p) => ({ ...p, loading: false }));
       setErr(apiError(e));
     }
-  }, []);
+  }, [loadResults]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -50,21 +63,27 @@ export default function DateVote() {
 
   const voted = state.hasVoted || !!state.myVote;
   const hasOptions = state.options.length > 0;
+  const myChoice = state.myVote?.choice || state.myVote?.suggestedDate || '';
 
   return (
-    <Panel title="অনুষ্ঠানের তারিখ — আপনার ভোট 🗳️">
+    <Panel
+      title="অনুষ্ঠানের তারিখ — আপনার ভোট 🗳️"
+      action={voted ? <button onClick={loadResults} className="btn btn-md btn-ghost text-xs">↻ রিফ্রেশ</button> : null}
+    >
       {voted ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <Alert tone="forest">
             ✅ আপনার {state.myVote?.choice ? 'ভোট' : 'প্রস্তাবিত তারিখ'} গৃহীত হয়েছে:{' '}
-            <strong>📅 {bnDate(state.myVote?.choice || state.myVote?.suggestedDate)}</strong>।{' '}
-            ভোট একবারই দেওয়া যায় — পরিবর্তন করা যায় না। ধন্যবাদ!
+            <strong>📅 {bnDate(myChoice)}</strong>। ভোট একবারই দেওয়া যায় — পরিবর্তন করা যায় না। ধন্যবাদ!
           </Alert>
-          {state.myVote?.dateCount > 0 && (
+
+          {results ? (
+            <ResultBars options={results.options} total={results.totalVotes} myChoice={myChoice} />
+          ) : state.myVote?.dateCount > 0 ? (
             <div className="flex items-center justify-center gap-2 rounded-2xl bg-forest-50 px-4 py-3 text-center text-sm font-semibold text-forest-700">
               📊 আপনার নির্বাচিত তারিখে এ পর্যন্ত মোট <span className="text-lg font-bold">{toBn(state.myVote.dateCount)}</span> জন ভোট দিয়েছেন
             </div>
-          )}
+          ) : null}
         </div>
       ) : (
         <div className="space-y-4">
@@ -109,5 +128,33 @@ export default function DateVote() {
         </div>
       )}
     </Panel>
+  );
+}
+
+// Live per-date result bars — shown to the member after they have voted.
+function ResultBars({ options = [], total = 0, myChoice = '' }) {
+  if (!options.length) return null;
+  const maxCount = Math.max(1, ...options.map((o) => o.count));
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-muted">লাইভ ফলাফল — মোট <strong className="text-forest-700">{toBn(total)}</strong> ভোট</p>
+      {options.map((o) => {
+        const pct = total ? Math.round((o.count / total) * 100) : 0;
+        const mine = o.date === myChoice;
+        return (
+          <div key={o.date}>
+            <div className="mb-1 flex items-center justify-between text-sm">
+              <span className={`font-medium ${mine ? 'text-forest-700' : 'text-ink'}`}>
+                📅 {bnDate(o.date)} {mine && <span className="ml-1 rounded-full bg-forest-100 px-2 py-0.5 text-[11px] font-semibold text-forest-700">আপনার ভোট</span>}
+              </span>
+              <span className="font-semibold text-forest-700">{toBn(o.count)} · {toBn(pct)}%</span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-forest-50">
+              <div className={`h-full rounded-full transition-all duration-700 ease-expo ${mine ? 'bg-gold-500' : 'bg-forest-500'}`} style={{ width: `${(o.count / maxCount) * 100}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

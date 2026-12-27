@@ -1,6 +1,7 @@
 import SiteShell from '@/components/SiteShell';
 import Hero from '@/components/home/Hero';
 import LiveStats from '@/components/home/LiveStats';
+import EventVote from '@/components/home/EventVote';
 import LeaderMessages from '@/components/home/LeaderMessages';
 import FinanceSnapshot from '@/components/home/FinanceSnapshot';
 import BatchSection from '@/components/home/BatchSection';
@@ -16,6 +17,7 @@ export default function HomePage() {
     <SiteShell>
       <Hero />
       <LiveStats />
+      <EventVote />
       <LeaderMessages />
       <FinanceSnapshot />
       <BatchSection />

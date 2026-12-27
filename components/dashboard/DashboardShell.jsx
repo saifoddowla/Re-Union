@@ -8,7 +8,7 @@ import { Spinner } from '../ui/Bits';
 import { useAuth } from '@/lib/auth';
 import { ROLE_LABELS } from '@/lib/site';
 
-const RANK = { member: 1, moderator: 2, admin: 3 };
+const RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };
 
 // Role-guarded dashboard layout with a responsive sidebar.
 // `nav` = [{ key, label, icon }], controlled tabs via `active`/`onSelect`.

@@ -34,14 +34,25 @@ export default function LoginPage() {
     const el = e.currentTarget;
     const rawMobile = (el.elements.mobile?.value ?? form.mobile) || '';
     const rawPass = (el.elements.password?.value ?? form.password) || '';
-    const mobile = rawMobile
-      .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
-      .replace(/\D/g, '');
     const password = rawPass.trim();
 
-    if (!/^01[3-9]\d{8}$/.test(mobile)) {
-      setError('সঠিক ১১-ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)');
-      return;
+    // The identifier is normally a BD mobile number, but an email is also accepted
+    // (used by the site owner's private login). Detect '@' and validate accordingly.
+    let identifier;
+    if (rawMobile.includes('@')) {
+      identifier = rawMobile.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        setError('সঠিক মোবাইল নম্বর বা ইমেইল দিন');
+        return;
+      }
+    } else {
+      identifier = rawMobile
+        .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .replace(/\D/g, '');
+      if (!/^01[3-9]\d{8}$/.test(identifier)) {
+        setError('সঠিক ১১-ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)');
+        return;
+      }
     }
     if (!password) {
       setError('পাসওয়ার্ড দিন');
@@ -54,15 +65,18 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const user = await login(mobile, password);
+      const user = await login(identifier, password);
       // Enforce the selected role — a member must pick "সদস্য", a moderator
       // "মডারেটর", an admin "প্রশাসক". Wrong button → login is blocked.
-      if (user.role !== role) {
+      // The hidden owner is treated exactly like an admin here (selects "প্রশাসক"),
+      // so its real role is never revealed on this public screen.
+      const effectiveRole = user.role === 'owner' ? 'admin' : user.role;
+      if (effectiveRole !== role) {
         await logout();
-        setError(`আপনি "${ROLE_LABELS[role]}" নির্বাচন করেছেন, কিন্তু এই অ্যাকাউন্টটি "${ROLE_LABELS[user.role] || user.role}"। সঠিক বাটনটি নির্বাচন করে আবার লগইন করুন।`);
+        setError(`আপনি "${ROLE_LABELS[role]}" নির্বাচন করেছেন, কিন্তু এই অ্যাকাউন্টটি "${ROLE_LABELS[effectiveRole] || effectiveRole}"। সঠিক বাটনটি নির্বাচন করে আবার লগইন করুন।`);
         return;
       }
-      redirectByRole(user.role);
+      redirectByRole(effectiveRole);
     } catch (err) {
       setError(apiError(err));
     } finally {

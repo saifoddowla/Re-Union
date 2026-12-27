@@ -38,7 +38,8 @@ export default function Navbar() {
   // "overlay" = transparent bar with light text, sitting over the dark hero
   const overlay = onDarkHero && !scrolled;
 
-  const dashHref = user?.role === 'admin' ? '/admin' : user?.role === 'moderator' ? '/moderator' : '/dashboard';
+  // The hidden owner uses the admin panel (its oversight tab lives there).
+  const dashHref = ['admin', 'owner'].includes(user?.role) ? '/admin' : user?.role === 'moderator' ? '/moderator' : '/dashboard';
 
   return (
     <header

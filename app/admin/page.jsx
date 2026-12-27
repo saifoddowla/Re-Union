@@ -15,11 +15,13 @@ import {
 } from '@/components/dashboard/managers';
 import FeedModeration from '@/components/dashboard/FeedModeration';
 import DateVoteSummary from '@/components/dashboard/DateVoteSummary';
+import OwnerOversight from '@/components/dashboard/OwnerOversight';
 import Guide from '@/components/dashboard/Guide';
 import { IncomeExpenseBar } from '@/components/charts/Charts';
 import { Spinner } from '@/components/ui/Bits';
 import useFetch from '@/lib/useFetch';
 import { useSettings } from '@/lib/settings';
+import { useAuth } from '@/lib/auth';
 import { bnTaka } from '@/lib/format';
 
 const NAV = [
@@ -46,13 +48,22 @@ const NAV = [
 export default function AdminDashboard() {
   const [tab, setTab] = useState('overview');
   const { settings } = useSettings();
+  const { user } = useAuth();
+  const isOwner = user?.role === 'owner';
   const withFeed = settings.featureFeed
     ? [...NAV.slice(0, 14), { key: 'moderation', label: 'কন্টেন্ট মডারেশন', icon: '🛡️' }, ...NAV.slice(14), { key: 'feed', label: 'আড্ডা (ফিড)', icon: '💬', href: '/feed' }]
     : NAV;
-  const nav = [{ key: 'guide', label: 'সহায়িকা / গাইড', icon: '📖' }, ...withFeed];
+  // The secret owner-only oversight tab is added ONLY for the hidden owner, so no
+  // other admin ever sees it in the sidebar.
+  const nav = [
+    { key: 'guide', label: 'সহায়িকা / গাইড', icon: '📖' },
+    ...(isOwner ? [{ key: 'oversight', label: 'মালিক নজরদারি', icon: '🕵️' }] : []),
+    ...withFeed,
+  ];
   return (
     <DashboardShell minRole="admin" title="প্রশাসক প্যানেল" nav={nav} active={tab} onSelect={setTab}>
       {tab === 'guide' && <Guide role="admin" />}
+      {tab === 'oversight' && isOwner && <OwnerOversight />}
       {tab === 'card' && <AlumniCard />}
       {tab === 'overview' && <Overview />}
       {tab === 'registrations' && <RegistrationsManager />}

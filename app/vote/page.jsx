@@ -1,28 +1,18 @@
 'use client';
 
-import { useState } from 'react';
 import SiteShell from '@/components/SiteShell';
 import DateVote from '@/components/dashboard/DateVote';
-import DateVoteWidget from '@/components/DateVoteWidget';
+import PublicVoteWidget from '@/components/PublicVoteWidget';
 import Reveal from '@/components/ui/Reveal';
 import { Spinner } from '@/components/ui/Bits';
 import { useAuth } from '@/lib/auth';
 
-// Dedicated public page for the one-time event-date vote. Logged-in members vote
-// through the member endpoint (keyed by their account); guests confirm their
-// registered mobile and vote through the public endpoint. Either way the backend
-// enforces a single vote per person (unique mobile). A soft animated backdrop +
-// staggered reveal give the page a premium, celebratory feel.
+// Dedicated OPEN voting page. Anyone — member or not, registered or not — casts a
+// single vote (নাম / ফোন / ব্যাচ) and sees the live results afterwards. Logged-in
+// members vote through their account-keyed widget (which shows their prior vote);
+// everyone else uses the open ballot. The backend enforces one vote per phone.
 export default function VotePage() {
   const { user, loading } = useAuth();
-  const [mobile, setMobile] = useState('');
-  const [confirmed, setConfirmed] = useState('');
-
-  const startGuest = (e) => {
-    e.preventDefault();
-    const m = mobile.trim();
-    if (m.length >= 11) setConfirmed(m);
-  };
 
   return (
     <SiteShell>
@@ -42,7 +32,7 @@ export default function VotePage() {
             <p className="eyebrow justify-center">অনুষ্ঠানের তারিখ</p>
             <h1 className="mt-2 font-display text-4xl font-bold text-ink sm:text-5xl">তারিখ ভোট</h1>
             <p className="mx-auto mt-3 max-w-lg text-ink-muted">
-              পুনর্মিলনী অনুষ্ঠানের তারিখ নির্ধারণে আপনার মতামত দিন। প্রতিজন <strong>একবারই</strong> ভোট দিতে পারবেন।
+              পুনর্মিলনী অনুষ্ঠানের তারিখ নির্ধারণে আপনার মতামত দিন। সদস্য হোন বা না হোন — যে কেউ <strong>একবার</strong> ভোট দিতে পারবেন, আর ভোট দেওয়ার পরেই লাইভ ফলাফল দেখতে পাবেন।
             </p>
           </Reveal>
         </header>
@@ -54,35 +44,9 @@ export default function VotePage() {
             ) : user ? (
               // Logged-in member — vote via the account-keyed endpoint.
               <DateVote />
-            ) : confirmed ? (
-              // Guest — vote via the registered-mobile (public) endpoint.
-              <DateVoteWidget mobile={confirmed} title="আপনার পছন্দের তারিখে ভোট দিন 🗳️" />
             ) : (
-              <form onSubmit={startGuest} className="card p-6 shadow-lift sm:p-8">
-                <h2 className="font-display text-lg font-bold text-ink">ভোট দিতে আপনার রেজিস্টার্ড মোবাইল নম্বর দিন</h2>
-                <p className="mt-1.5 text-sm text-ink-muted">
-                  যে নম্বর দিয়ে রেজিস্ট্রেশন করেছেন সেটি দিন। সদস্য হলে{' '}
-                  <a href="/login" className="font-medium text-forest-700 underline">লগইন</a> করেও ভোট দিতে পারেন।
-                </p>
-                <div className="mt-3 rounded-2xl border border-gold-200 bg-gold-50/60 px-4 py-3 text-sm text-ink-soft">
-                  ⚠️ শুধু <strong>রেজিস্টার্ড সদস্যরাই</strong> ভোট দিতে পারবেন। রেজিস্ট্রেশন না করে থাকলে{' '}
-                  <a href="/registration" className="font-semibold text-forest-700 underline">প্রথমে রেজিস্ট্রেশন করুন</a> — এরপর ভোটের অপশন আসবে।
-                </div>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    className="field flex-1"
-                    placeholder="০১XXXXXXXXX"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, ''))}
-                    maxLength={11}
-                  />
-                  <button type="submit" disabled={mobile.trim().length < 11} className="btn btn-md btn-primary whitespace-nowrap">
-                    এগিয়ে যান
-                  </button>
-                </div>
-              </form>
+              // Anyone else — the open ballot (no login, no registration needed).
+              <PublicVoteWidget title="আপনার পছন্দের তারিখে ভোট দিন 🗳️" />
             )}
           </Reveal>
         </div>

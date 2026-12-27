@@ -16,8 +16,8 @@ export default function PostMenu({ post, onUpdated, onDeleted }) {
   const ref = useRef(null);
 
   const isOwner = user && post.author && String(post.author._id) === String(user._id);
-  const isMod = user && ['moderator', 'admin'].includes(user.role);
-  // Author can edit their own post; staff (moderator/super-admin) can edit any post.
+  const isMod = user && ['moderator', 'admin', 'owner'].includes(user.role);
+  // Author can edit their own post; staff (moderator/admin/super-admin) can edit any post.
   const canEdit = isOwner || isMod;
 
   useEffect(() => {

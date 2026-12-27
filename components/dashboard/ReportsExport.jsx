@@ -8,6 +8,7 @@ import api, { apiError } from '@/lib/api';
 const REPORTS = [
   { type: 'registrations', label: 'রেজিস্ট্রেশন তালিকা', icon: '📋' },
   { type: 'members', label: 'সদস্য তালিকা', icon: '👥' },
+  { type: 'votes', label: 'ভোটদাতাদের তালিকা', icon: '🗳️' },
   { type: 'expenses', label: 'ব্যয় বিবরণী', icon: '💸' },
   { type: 'donations', label: 'ডোনেশন তালিকা', icon: '🎁' },
   { type: 'sponsors', label: 'স্পন্সর তালিকা', icon: '🤝' },

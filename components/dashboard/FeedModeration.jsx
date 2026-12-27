@@ -32,7 +32,7 @@ const SUBTABS = [
 
 export default function FeedModeration() {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = ['admin', 'owner'].includes(user?.role); // owner has full admin power
   const [sub, setSub] = useState('queue');
   const tabs = SUBTABS.filter((t) => !t.adminOnly || isAdmin);
 
