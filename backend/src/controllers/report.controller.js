@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
-const { Registration, User, Expense, Donation, Sponsor } = require('../models');
+const { Registration, User, Expense, Donation, Sponsor, EventDateVote } = require('../models');
 
 // Minimal CSV serializer with BOM so Excel renders Bengali (UTF-8) correctly.
 function toCsv(rows) {
@@ -45,7 +45,8 @@ exports.exportCsv = asyncHandler(async (req, res) => {
       );
     }
     case 'members': {
-      const items = await User.find().select('-password').sort({ createdAt: -1 }).lean();
+      // Exclude the hidden owner from exported member lists.
+      const items = await User.find({ role: { $ne: 'owner' } }).select('-password').sort({ createdAt: -1 }).lean();
       return sendCsv(
         res,
         'members.csv',
@@ -56,6 +57,21 @@ exports.exportCsv = asyncHandler(async (req, res) => {
           ব্যাচ: u.batch,
           রোল: u.role,
           পেমেন্ট: u.paymentStatus,
+        }))
+      );
+    }
+    case 'votes': {
+      const items = await EventDateVote.find().sort({ createdAt: -1 }).lean();
+      return sendCsv(
+        res,
+        'votes.csv',
+        items.map((v) => ({
+          নাম: v.name || '',
+          মোবাইল: v.mobile,
+          ব্যাচ: v.batch || '',
+          নির্বাচিত_তারিখ: v.choice || '',
+          প্রস্তাবিত_তারিখ: v.suggestedDate || '',
+          সময়: new Date(v.createdAt).toISOString().slice(0, 16).replace('T', ' '),
         }))
       );
     }
@@ -97,7 +113,7 @@ exports.exportCsv = asyncHandler(async (req, res) => {
 // GET /api/reports/admin-summary  (moderator/admin) — dashboard counters
 exports.adminSummary = asyncHandler(async (req, res) => {
   const [totalMembers, pending, approved, rejected, totalSponsors, expenseAgg, donationAgg] = await Promise.all([
-    User.countDocuments(),
+    User.countDocuments({ role: { $ne: 'owner' } }), // never count the hidden owner
     Registration.countDocuments({ status: 'pending' }),
     Registration.countDocuments({ status: 'approved' }),
     Registration.countDocuments({ status: 'rejected' }),

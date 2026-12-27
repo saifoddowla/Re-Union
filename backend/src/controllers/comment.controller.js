@@ -5,6 +5,7 @@ const { sanitizeRich, sanitizePlain, isEmptyContent } = require('../utils/saniti
 const { decodeCursor, cursorFilter, buildPage } = require('../utils/cursor');
 const { getMyReactions } = require('../utils/reactionState');
 const { notify } = require('../utils/notify');
+const { maskRole } = require('../utils/publicRole');
 
 const AUTHOR_FIELDS = 'name photo batch profession memberId role';
 const MAX_DEPTH = 3;
@@ -17,7 +18,7 @@ const clampLimit = (raw) => {
   return Math.min(Math.max(n, 1), MAX_LIMIT);
 };
 
-const isMod = (viewer) => viewer && ['moderator', 'admin'].includes(viewer.role);
+const isMod = (viewer) => viewer && ['moderator', 'admin', 'owner'].includes(viewer.role);
 
 // What a viewer is allowed to see: moderators see all; others see visible
 // comments plus hidden/removed ones that still have replies (to keep threads intact).
@@ -61,7 +62,7 @@ const serializeComment = (comment, viewer, myReaction = null) => {
     parent: c.parent,
     depth: c.depth,
     author: c.author && typeof c.author === 'object' && c.author._id
-      ? { _id: c.author._id, name: c.author.name, photo: c.author.photo, batch: c.author.batch, profession: c.author.profession, memberId: c.author.memberId, role: c.author.role }
+      ? { _id: c.author._id, name: c.author.name, photo: c.author.photo, batch: c.author.batch, profession: c.author.profession, memberId: c.author.memberId, role: maskRole(c.author.role) }
       : c.author,
     bodyHtml: c.bodyHtml,
     bodyText: c.bodyText,

@@ -13,7 +13,10 @@ const userSchema = new mongoose.Schema(
     },
     email: { type: String, trim: true, lowercase: true, default: '' },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ['member', 'moderator', 'admin'], default: 'member', index: true },
+    // `owner` = the site owner's hidden super-admin. It is NEVER shown, edited, or
+    // removed through the admin panel (filtered out of every list + protected in
+    // every mutation) and is provisioned only from server env — see utils/ensureOwner.
+    role: { type: String, enum: ['member', 'moderator', 'admin', 'owner'], default: 'member', index: true },
     memberId: { type: String, unique: true, sparse: true },
     batch: { type: Number, index: true }, // graduation/SSC year
     profession: { type: String, trim: true, default: '' },

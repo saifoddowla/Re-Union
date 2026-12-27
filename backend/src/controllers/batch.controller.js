@@ -5,7 +5,7 @@ const { Batch, User } = require('../models');
 // Live member counts per batch year, straight from real members (source of truth).
 async function liveCounts() {
   const agg = await User.aggregate([
-    { $match: { role: { $ne: 'admin' }, batch: { $ne: null } } },
+    { $match: { role: { $nin: ['admin', 'owner'] }, batch: { $ne: null } } },
     { $group: { _id: '$batch', c: { $sum: 1 } } },
   ]);
   return new Map(agg.map((x) => [x._id, x.c]));
@@ -27,7 +27,7 @@ exports.list = asyncHandler(async (req, res) => {
 // GET /api/batches/:year  (public) — batch detail + registered members
 exports.getByYear = asyncHandler(async (req, res) => {
   const year = Number(req.params.year);
-  const members = await User.find({ batch: year, role: { $ne: 'admin' } })
+  const members = await User.find({ batch: year, role: { $nin: ['admin', 'owner'] } })
     .select('name memberId profession photo paymentStatus')
     .sort({ name: 1 });
   let batch = await Batch.findOne({ year }).lean();
@@ -44,7 +44,7 @@ exports.searchMembers = asyncHandler(async (req, res) => {
   const { q } = req.query;
   if (!q) return res.json({ success: true, data: [] });
   const filter = {
-    role: { $ne: 'admin' },
+    role: { $nin: ['admin', 'owner'] },
     $or: [{ name: new RegExp(q, 'i') }, { mobile: new RegExp(q, 'i') }],
   };
   if (/^\d{4}$/.test(q)) filter.$or.push({ batch: Number(q) });

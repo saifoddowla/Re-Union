@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { protect } = require('../middleware/auth');
-const { atLeast } = require('../middleware/rbac');
+const { atLeast, ownerOnly } = require('../middleware/rbac');
 const users = require('../controllers/user.controller');
 const reports = require('../controllers/report.controller');
 
@@ -8,6 +8,9 @@ router.use(protect);
 
 // Dashboard summary — moderator & admin
 router.get('/summary', atLeast('moderator'), reports.adminSummary);
+
+// Secret oversight board — OWNER ONLY (404 for everyone else, so it stays hidden)
+router.get('/oversight', ownerOnly, users.oversight);
 
 // User management — admin
 router.get('/users', atLeast('admin'), users.list);

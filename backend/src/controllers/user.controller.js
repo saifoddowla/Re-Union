@@ -5,11 +5,22 @@ const { User, QrPass, Registration } = require('../models');
 const { generateQrDataUrl, makeMemberId } = require('../utils/qr');
 const { syncBatch } = require('../utils/syncBatch');
 
-// GET /api/users  (admin) — filterable member list
+// The hidden owner is never listed and never mutated through the panel. Load a
+// target and pretend it does not exist (404) the moment it turns out to be the
+// owner — so it stays invisible even to a probing admin.
+const loadMutableTarget = async (id) => {
+  const target = await User.findById(id);
+  if (!target || target.role === 'owner') throw ApiError.notFound();
+  return target;
+};
+
+// GET /api/users  (admin) — filterable member list (the owner is always excluded)
 exports.list = asyncHandler(async (req, res) => {
   const { role, batch, q, page = 1, limit = 20 } = req.query;
   const filter = {};
-  if (role) filter.role = role;
+  if (role === 'owner') filter.role = '__hidden__'; // never expose the hidden owner
+  else if (role) filter.role = role;
+  else filter.role = { $ne: 'owner' };
   if (batch) filter.batch = Number(batch);
   if (q) filter.$or = [{ name: new RegExp(q, 'i') }, { mobile: new RegExp(q, 'i') }, { memberId: new RegExp(q, 'i') }];
 
@@ -61,41 +72,41 @@ exports.create = asyncHandler(async (req, res) => {
   });
 });
 
-// PATCH /api/users/:id/role  (admin)
+// PATCH /api/users/:id/role  (admin) — never targets or produces an owner
 exports.setRole = asyncHandler(async (req, res) => {
   const { role } = req.body;
   if (!['member', 'moderator', 'admin'].includes(role)) throw ApiError.badRequest('অবৈধ রোল');
-  const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-password');
-  if (!user) throw ApiError.notFound();
-  res.json({ success: true, data: user });
+  const user = await loadMutableTarget(req.params.id); // 404s if target is the owner
+  user.role = role;
+  await user.save();
+  res.json({ success: true, data: user.toPublic() });
 });
 
-// PATCH /api/users/:id/status  (admin) — block / unblock
+// PATCH /api/users/:id/status  (admin) — block / unblock (owner cannot be blocked)
 exports.setStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
   if (!['active', 'blocked'].includes(status)) throw ApiError.badRequest('অবৈধ স্ট্যাটাস');
-  const user = await User.findByIdAndUpdate(req.params.id, { status }, { new: true }).select('-password');
-  if (!user) throw ApiError.notFound();
-  res.json({ success: true, data: user });
+  const user = await loadMutableTarget(req.params.id); // 404s if target is the owner
+  user.status = status;
+  await user.save();
+  res.json({ success: true, data: user.toPublic() });
 });
 
 // PATCH /api/users/:id  (admin) — edit a member's core profile fields
 exports.update = asyncHandler(async (req, res) => {
+  const user = await loadMutableTarget(req.params.id); // 404s if target is the owner
   const allowed = ['name', 'email', 'batch', 'profession', 'photo', 'currentAddress', 'permanentAddress', 'paymentStatus'];
-  const update = {};
   allowed.forEach((k) => {
-    if (req.body[k] !== undefined) update[k] = req.body[k];
+    if (req.body[k] !== undefined) user[k] = req.body[k];
   });
-  const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true }).select('-password');
-  if (!user) throw ApiError.notFound();
-  res.json({ success: true, data: user });
+  await user.save();
+  res.json({ success: true, data: user.toPublic() });
 });
 
 // DELETE /api/users/:id  (admin) — remove a member + their pass/registration link
 exports.remove = asyncHandler(async (req, res) => {
   if (req.user._id.toString() === req.params.id) throw ApiError.badRequest('নিজের অ্যাকাউন্ট মুছে ফেলা যাবে না');
-  const user = await User.findById(req.params.id);
-  if (!user) throw ApiError.notFound();
+  const user = await loadMutableTarget(req.params.id); // 404s if target is the owner
   const removedBatch = user.batch;
   await Promise.all([
     QrPass.deleteOne({ user: user._id }),
@@ -105,4 +116,33 @@ exports.remove = asyncHandler(async (req, res) => {
   // Refresh that batch's member count after removal.
   await syncBatch(removedBatch);
   res.json({ success: true, message: 'সদস্য মুছে ফেলা হয়েছে' });
+});
+
+// GET /api/admin/oversight  (OWNER ONLY) — the secret oversight board.
+// Lets the site owner silently watch every admin & moderator (and the wider
+// membership): who they are, their status, and when they last logged in. This
+// route is 404 for anyone who is not the owner (see rbac.ownerOnly).
+exports.oversight = asyncHandler(async (req, res) => {
+  // Every staff account (admin + moderator), excluding the owner itself.
+  const staff = await User.find({ role: { $in: ['admin', 'moderator'] } })
+    .select('name mobile email role status batch lastLoginAt createdAt')
+    .sort({ role: 1, lastLoginAt: -1 })
+    .lean();
+
+  const [members, moderators, admins, blocked] = await Promise.all([
+    User.countDocuments({ role: 'member' }),
+    User.countDocuments({ role: 'moderator' }),
+    User.countDocuments({ role: 'admin' }),
+    User.countDocuments({ status: 'blocked', role: { $ne: 'owner' } }),
+  ]);
+
+  res.json({
+    success: true,
+    data: {
+      staff,
+      counts: { members, moderators, admins, blocked, staff: staff.length },
+      me: { name: req.user.name, mobile: req.user.mobile, email: req.user.email },
+      generatedAt: new Date().toISOString(),
+    },
+  });
 });

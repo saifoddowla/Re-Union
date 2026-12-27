@@ -40,7 +40,7 @@ exports.qrPass = asyncHandler(async (req, res) => {
 // GET /api/member/my-batch  — member's batch info + batchmates
 exports.myBatch = asyncHandler(async (req, res) => {
   const batch = await Batch.findOne({ year: req.user.batch });
-  const members = await User.find({ batch: req.user.batch, role: { $ne: 'admin' } })
+  const members = await User.find({ batch: req.user.batch, role: { $nin: ['admin', 'owner'] } })
     .select('name memberId profession photo')
     .sort({ name: 1 });
   res.json({ success: true, data: { batch, members } });

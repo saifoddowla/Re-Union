@@ -14,12 +14,29 @@ const issueTokens = (user) => {
 };
 
 // POST /api/auth/login  { mobile, password }
+// `mobile` is really an identifier: a BD mobile number OR an email address. Email
+// login lets the hidden owner sign in with the email the site owner registered.
 exports.login = asyncHandler(async (req, res) => {
   const { mobile, password } = req.body;
-  const user = await User.findOne({ mobile }).select('+password');
-  if (!user || !(await user.comparePassword(password))) {
-    throw ApiError.unauthorized('মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়');
+  const identifier = (mobile || '').toString().trim();
+
+  let user = null;
+  if (identifier.includes('@')) {
+    // Email is NOT unique in the schema, so more than one account can share an
+    // address (e.g. a stray demo member holding the owner's email). Match on the
+    // account whose password actually verifies — this lets the owner log in by
+    // email regardless of any duplicate, without leaking which accounts exist.
+    const candidates = await User.find({ email: identifier.toLowerCase() }).select('+password');
+    for (const c of candidates) {
+      // eslint-disable-next-line no-await-in-loop
+      if (await c.comparePassword(password)) { user = c; break; }
+    }
+  } else {
+    const found = await User.findOne({ mobile: identifier }).select('+password');
+    if (found && (await found.comparePassword(password))) user = found;
   }
+
+  if (!user) throw ApiError.unauthorized('মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়');
   if (user.status === 'blocked') throw ApiError.forbidden('আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে');
 
   user.lastLoginAt = new Date();

@@ -7,7 +7,11 @@ const ctrl = require('../controllers/auth.controller');
 router.post(
   '/login',
   [
-    body('mobile').matches(/^01[3-9]\d{8}$/).withMessage('সঠিক মোবাইল নম্বর দিন'),
+    // Accept a BD mobile number OR an email address (email login is used by the
+    // hidden owner account; mobile login is unchanged for everyone else).
+    body('mobile')
+      .custom((v) => /^01[3-9]\d{8}$/.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '')))
+      .withMessage('সঠিক মোবাইল নম্বর বা ইমেইল দিন'),
     body('password').notEmpty().withMessage('পাসওয়ার্ড দিন'),
   ],
   validate,

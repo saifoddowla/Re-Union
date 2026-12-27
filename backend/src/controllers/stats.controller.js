@@ -85,7 +85,7 @@ exports.batchParticipation = asyncHandler(async (req, res) => {
   const [batches, agg] = await Promise.all([
     Batch.find().sort({ year: 1 }).lean(),
     User.aggregate([
-      { $match: { role: { $ne: 'admin' }, batch: { $ne: null } } },
+      { $match: { role: { $nin: ['admin', 'owner'] }, batch: { $ne: null } } },
       { $group: { _id: '$batch', c: { $sum: 1 } } },
     ]),
   ]);

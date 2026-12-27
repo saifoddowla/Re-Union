@@ -36,6 +36,17 @@ const env = {
   },
   // Blogging / social feed module — hidden until turned on.
   featureFeed: (process.env.FEATURE_FEED || 'off').toLowerCase() === 'on',
+
+  // Hidden super-admin ("owner"). Provisioned from env on every boot and never
+  // exposed through the admin panel. Set OWNER_MOBILE + OWNER_PASSWORD to enable
+  // it; OWNER_EMAIL lets the owner also log in with an email address. Leave
+  // OWNER_MOBILE empty to disable provisioning entirely.
+  owner: {
+    email: (process.env.OWNER_EMAIL || '').trim().toLowerCase(),
+    mobile: (process.env.OWNER_MOBILE || '').trim(),
+    password: process.env.OWNER_PASSWORD || '',
+    name: process.env.OWNER_NAME || 'System Owner',
+  },
 };
 
 module.exports = env;

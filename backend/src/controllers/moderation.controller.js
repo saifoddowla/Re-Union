@@ -6,6 +6,7 @@ const TARGET_MODELS = { Post, Comment };
 const { decodeCursor, cursorFilter, buildPage } = require('../utils/cursor');
 const { logAction } = require('../utils/audit');
 const { notify } = require('../utils/notify');
+const { maskUserRole } = require('../utils/publicRole');
 
 const AUTHOR_FIELDS = 'name photo batch profession memberId role';
 const ACTOR_FIELDS = 'name role';
@@ -18,9 +19,12 @@ const clampLimit = (raw) => {
   return Math.min(Math.max(n, 1), MAX_LIMIT);
 };
 
-// Full post view for moderators — nothing hidden.
+// Full post view for moderators — nothing hidden EXCEPT the secret owner identity:
+// if the owner ever authored/reviewed/pinned/removed, present it as a plain admin
+// so its hidden role never surfaces to another staff member.
 const serializeModPost = (post) => {
   const p = typeof post.toObject === 'function' ? post.toObject() : post;
+  ['author', 'reviewedBy', 'pinnedBy', 'removedBy'].forEach((k) => maskUserRole(p[k]));
   return p;
 };
 
@@ -78,6 +82,7 @@ exports.queue = asyncHandler(async (req, res) => {
     .lean();
 
   const { items, nextCursor } = buildPage(docs, limit, 'submittedAt');
+  items.forEach((it) => maskUserRole(it.author)); // keep the hidden owner masked
   res.json({ success: true, data: { posts: items, nextCursor } });
 });
 
@@ -99,6 +104,7 @@ exports.listPosts = asyncHandler(async (req, res) => {
     .lean();
 
   const { items, nextCursor } = buildPage(docs, limit, 'createdAt');
+  items.forEach((it) => maskUserRole(it.author)); // keep the hidden owner masked
   res.json({ success: true, data: { posts: items, nextCursor } });
 });
 
@@ -439,5 +445,7 @@ exports.auditLog = asyncHandler(async (req, res) => {
     .lean();
 
   const { items, nextCursor } = buildPage(docs, limit, 'createdAt');
+  // Mask the hidden owner in the actor list so its actions read as an admin's.
+  items.forEach((it) => maskUserRole(it.actor));
   res.json({ success: true, data: { entries: items, nextCursor } });
 });

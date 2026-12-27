@@ -5,6 +5,7 @@ const { sanitizeRich, sanitizePlain, isEmptyContent } = require('../utils/saniti
 const { decodeCursor, cursorFilter, buildPage } = require('../utils/cursor');
 const { optimizeImage } = require('../utils/imageProcess');
 const { getMyReactions } = require('../utils/reactionState');
+const { maskRole } = require('../utils/publicRole');
 
 // ── Constants ─────────────────────────────────────────────
 const AUTHOR_FIELDS = 'name photo batch profession memberId role';
@@ -66,7 +67,7 @@ const publicAuthor = (a) => {
     batch: a.batch,
     profession: a.profession,
     memberId: a.memberId,
-    role: a.role,
+    role: maskRole(a.role), // never reveal the hidden owner as a public author
   };
 };
 
@@ -76,7 +77,7 @@ const serializePost = (post, viewer) => {
   const p = typeof post.toObject === 'function' ? post.toObject() : post;
   const authorId = p.author && (p.author._id || p.author);
   const isOwner = viewer && authorId && String(authorId) === String(viewer._id);
-  const isMod = viewer && ['moderator', 'admin'].includes(viewer.role);
+  const isMod = viewer && ['moderator', 'admin', 'owner'].includes(viewer.role);
 
   const out = {
     _id: p._id,
@@ -240,7 +241,7 @@ exports.getPost = asyncHandler(async (req, res) => {
   // Viewer may be anonymous (public read); author may be null if admin-deleted.
   const authorId = post.author && (post.author._id || post.author);
   const isOwner = req.user && authorId && String(authorId) === String(req.user._id);
-  const isMod = req.user && ['moderator', 'admin'].includes(req.user.role);
+  const isMod = req.user && ['moderator', 'admin', 'owner'].includes(req.user.role);
   if (post.status !== 'approved' && !isOwner && !isMod) throw ApiError.notFound('পোস্ট পাওয়া যায়নি');
 
   const data = serializePost(post, req.user);
@@ -255,7 +256,7 @@ exports.updatePost = asyncHandler(async (req, res) => {
   if (!post) throw ApiError.notFound('পোস্ট পাওয়া যায়নি');
   // Author edits their own post; trusted staff (moderator/super-admin) may edit any post.
   const isOwner = String(post.author) === String(req.user._id);
-  const isStaff = ['moderator', 'admin'].includes(req.user.role);
+  const isStaff = ['moderator', 'admin', 'owner'].includes(req.user.role);
   if (!isOwner && !isStaff) throw ApiError.forbidden('এই পোস্ট সম্পাদনার অনুমতি নেই');
   if (post.status === 'removed') throw ApiError.badRequest('মুছে ফেলা পোস্ট সম্পাদনা করা যায় না');
 

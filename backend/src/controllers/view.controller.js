@@ -53,7 +53,7 @@ exports.listViewers = asyncHandler(async (req, res) => {
   if (!post) throw ApiError.notFound('পোস্ট পাওয়া যায়নি');
 
   const isOwner = String(post.author) === String(req.user._id);
-  const isMod = ['moderator', 'admin'].includes(req.user.role);
+  const isMod = ['moderator', 'admin', 'owner'].includes(req.user.role);
   if (!isOwner && !isMod) throw ApiError.forbidden('কে দেখেছে তা শুধু পোস্টদাতা দেখতে পারেন');
 
   const limit = clampLimit(req.query.limit);
