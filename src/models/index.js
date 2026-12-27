@@ -1,0 +1,28 @@
+// Barrel export for all Mongoose models.
+module.exports = {
+  User: require('./User'),
+  Batch: require('./Batch'),
+  Registration: require('./Registration'),
+  Sponsor: require('./Sponsor'),
+  Notice: require('./Notice'),
+  Gallery: require('./Gallery'),
+  Expense: require('./Expense'),
+  Donation: require('./Donation'),
+  QrPass: require('./QrPass'),
+  CommitteeMember: require('./CommitteeMember'),
+  EventTimeline: require('./EventTimeline'),
+  Video: require('./Video'),
+  LeaderMessage: require('./LeaderMessage'),
+  Contact: require('./Contact'),
+  Subscriber: require('./Subscriber'),
+  Settings: require('./Settings'),
+  // ── Blogging / social feed module ──
+  Post: require('./Post'),
+  Comment: require('./Comment'),
+  Reaction: require('./Reaction'),
+  PostView: require('./PostView'),
+  Report: require('./Report'),
+  Notification: require('./Notification'),
+  ModerationAuditLog: require('./ModerationAuditLog'),
+  EventDateVote: require('./EventDateVote'),
+};
